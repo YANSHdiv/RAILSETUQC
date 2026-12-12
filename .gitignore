@@ -1,0 +1,19 @@
+# Build & runtime outputs
+backend/target/
+backend/data/
+backend/src/main/resources/static/
+frontend/node_modules/
+frontend/dist/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS/IDE artifacts
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml

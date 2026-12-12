@@ -1,0 +1,28 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: railsetu
+  datasource:
+    url: jdbc:h2:file:./data/railsetu;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
+
+railsetu:
+  jwt:
+    secret: ${RAILSETU_JWT_SECRET:railsetu-indian-railways-corridor-hmac-secret-key-v1}
+    expiration-hours: 24
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8080,http://localhost:8085,https://*.vercel.app}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: gemini-2.5-flash
