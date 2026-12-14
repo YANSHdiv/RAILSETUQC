@@ -7,6 +7,7 @@ import com.railsetu.domain.TrainSchedule;
 import com.railsetu.repository.CorridorSectionRepository;
 import com.railsetu.repository.DefectRecordRepository;
 import com.railsetu.repository.TrainScheduleRepository;
+import com.railsetu.service.RealtimeEventService;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -20,14 +21,27 @@ public class BootstrapController {
     private final CorridorSectionRepository sectionRepo;
     private final DefectRecordRepository defectRepo;
     private final TrainScheduleRepository trainRepo;
+    private final RealtimeEventService realtimeService;
 
     public BootstrapController(
             CorridorSectionRepository sectionRepo,
             DefectRecordRepository defectRepo,
-            TrainScheduleRepository trainRepo) {
+            TrainScheduleRepository trainRepo,
+            RealtimeEventService realtimeService) {
         this.sectionRepo = sectionRepo;
         this.defectRepo = defectRepo;
         this.trainRepo = trainRepo;
+        this.realtimeService = realtimeService;
+    }
+
+    @GetMapping("/health")
+    public Map<String, Object> health() {
+        return Map.of(
+                "status", "UP",
+                "service", "railsetu",
+                "activeSseConnections", realtimeService.activeConnectionCount(),
+                "timestamp", Instant.now().toString()
+        );
     }
 
     @GetMapping("/bootstrap")
