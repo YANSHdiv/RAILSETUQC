@@ -14,3 +14,4 @@ Thank you for contributing to RAILSETU.
 ## Pull Request Checklist
 - Confirm local backend and frontend builds pass before requesting review.
 - Keep commit messages clear and scoped to the module changed.
+- Update `README.md` if environment variables or startup commands change.
