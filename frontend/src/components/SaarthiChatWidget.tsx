@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Bot, Send, X } from 'lucide-react'
 import { api } from '../api/client'
 
@@ -13,6 +13,13 @@ interface Message {
   mode?: string
 }
 
+const QUICK_PROMPTS = [
+  'Active conflicts?',
+  'Highest risk block?',
+  'TSR GSR-PSR-05 status?',
+  'Night bundling summary',
+]
+
 export const SaarthiChatWidget: React.FC<Props> = ({ selectedZone, onClose }) => {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -22,10 +29,14 @@ export const SaarthiChatWidget: React.FC<Props> = ({ selectedZone, onClose }) =>
   ])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  const bottomRef = useRef<HTMLDivElement | null>(null)
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const text = input.trim()
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, sending])
+
+  const sendMessage = async (rawText: string) => {
+    const text = rawText.trim()
     if (!text || sending) return
     setMessages((prev) => [...prev, { sender: 'user', text }])
     setInput('')
@@ -43,6 +54,11 @@ export const SaarthiChatWidget: React.FC<Props> = ({ selectedZone, onClose }) =>
     }
   }
 
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await sendMessage(input)
+  }
+
   return (
     <div className="fixed bottom-4 right-4 z-50 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-slate-300 shadow-2xl overflow-hidden flex flex-col max-h-[520px]">
       <div className="bg-[#001B44] text-white px-4 py-3 flex items-center justify-between">
@@ -53,13 +69,23 @@ export const SaarthiChatWidget: React.FC<Props> = ({ selectedZone, onClose }) =>
             <div className="text-[10px] text-blue-200">Section Controller AI Co-Pilot ({selectedZone})</div>
           </div>
         </div>
-        <button onClick={onClose} className="text-blue-200 hover:text-white">
+        <button onClick={onClose} aria-label="Close assistant" className="text-blue-200 hover:text-white">
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="p-3 bg-blue-50 border-b border-blue-200 text-[11px] text-[#000075] font-semibold">
-        Ask about section risk, train protection, or a scheduling tradeoff.
+      <div className="p-2.5 bg-blue-50 border-b border-blue-200 flex flex-wrap gap-1.5">
+        {QUICK_PROMPTS.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            disabled={sending}
+            onClick={() => sendMessage(prompt)}
+            className="px-2 py-1 rounded-md bg-white hover:bg-blue-100 border border-blue-200 text-[10px] font-semibold text-[#000075] transition disabled:opacity-50"
+          >
+            {prompt}
+          </button>
+        ))}
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs bg-slate-50">
@@ -78,6 +104,7 @@ export const SaarthiChatWidget: React.FC<Props> = ({ selectedZone, onClose }) =>
           </div>
         ))}
         {sending && <div className="text-[11px] text-slate-400 italic">RailSetu-Saarthi is analyzing corridor state...</div>}
+        <div ref={bottomRef} />
       </div>
 
       <form onSubmit={handleSend} className="p-2.5 border-t border-slate-200 bg-white flex gap-2">

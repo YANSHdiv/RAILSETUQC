@@ -106,12 +106,23 @@ export function App() {
     setNotifications([])
     setLedger([])
     setLedgerVerification(null)
+    setMemoReq(null)
+    setCloseReq(null)
+    setImpactReq(null)
+    setRulesReq(null)
+    setModifyReq(null)
+    setRejectReq(null)
+    setCpSatOpen(false)
     setChatOpen(false)
   }
 
   const handleApprove = async (req: BlockRequest) => {
-    await api.approveRequest(req.requestCode)
-    await loadOperationalData()
+    try {
+      await api.approveRequest(req.requestCode)
+      await loadOperationalData()
+    } catch (err) {
+      console.error('Approval failed:', err)
+    }
   }
 
   const handleJumpToRequest = (requestCode: string) => {

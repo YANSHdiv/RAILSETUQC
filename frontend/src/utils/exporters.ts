@@ -32,7 +32,7 @@ export function exportRequestsCsv(requests: BlockRequest[], filename = 'railsetu
     r.freightDelayMins,
     r.justification,
   ])
-  const content = [header, ...rows].map((row) => row.map(csvEscape).join(',')).join('\n')
+  const content = '\uFEFF' + [header, ...rows].map((row) => row.map(csvEscape).join(',')).join('\n')
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -52,27 +52,29 @@ export function exportRequestsPdf(requests: BlockRequest[], title = 'RAILSETU Co
   doc.setFontSize(10)
   doc.text(`${title} · Generated ${new Date().toLocaleString()}`, 30, 42)
 
-  doc.setTextColor(15, 23, 42)
-  let y = 80
-  doc.setFontSize(9)
-  doc.setFont('helvetica', 'bold')
-  doc.text('Request ID', 30, y)
-  doc.text('Dept', 135, y)
-  doc.text('Section', 180, y)
-  doc.text('Date', 255, y)
-  doc.text('Window', 325, y)
-  doc.text('Urgency', 410, y)
-  doc.text('Status', 495, y)
-  doc.text('Bundle / Impact', 580, y)
-  y += 8
-  doc.line(30, y, 810, y)
-  y += 14
-  doc.setFont('helvetica', 'normal')
+  const drawTableHeader = (startY: number) => {
+    doc.setFontSize(9)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Request ID', 30, startY)
+    doc.text('Dept', 135, startY)
+    doc.text('Section', 180, startY)
+    doc.text('Date', 255, startY)
+    doc.text('Window', 325, startY)
+    doc.text('Urgency', 410, startY)
+    doc.text('Status', 495, startY)
+    doc.text('Bundle / Impact', 580, startY)
+    doc.line(30, startY + 8, 810, startY + 8)
+    doc.setFont('helvetica', 'normal')
+    return startY + 22
+  }
 
-  requests.slice(0, 28).forEach((r) => {
-    if (y > 540) {
+  doc.setTextColor(15, 23, 42)
+  let y = drawTableHeader(80)
+
+  requests.forEach((r) => {
+    if (y > 550) {
       doc.addPage()
-      y = 40
+      y = drawTableHeader(40)
     }
     const win = r.grantedStartTime ? `${r.grantedStartTime}-${r.grantedEndTime}` : `${r.startTime}-${r.endTime}`
     doc.text(r.requestCode, 30, y)
@@ -119,12 +121,17 @@ export function exportMemoPdf(r: BlockRequest) {
   ]
 
   rows.forEach(([k, v]) => {
+    const lines = doc.splitTextToSize(v, 360)
+    const rowHeight = Math.max(20, lines.length * 14 + 6)
+    if (y + rowHeight > 800) {
+      doc.addPage()
+      y = 48
+    }
     doc.setFont('helvetica', 'bold')
     doc.text(`${k}:`, 36, y)
     doc.setFont('helvetica', 'normal')
-    const lines = doc.splitTextToSize(v, 360)
     doc.text(lines, 200, y)
-    y += Math.max(20, lines.length * 14 + 6)
+    y += rowHeight
   })
 
   doc.save(`MEMO-${r.requestCode}.pdf`)
@@ -135,7 +142,7 @@ export function exportImpactReportCsv(impact: TrainImpactResponse) {
   const rows = impact.affectedTrains.map((t) => [
     t.trainNumber, t.trainName, t.category, t.route, t.scheduledTime, t.delayRegulation, t.operationalMitigation,
   ])
-  const content = [header, ...rows].map((row) => row.map(csvEscape).join(',')).join('\n')
+  const content = '\uFEFF' + [header, ...rows].map((row) => row.map(csvEscape).join(',')).join('\n')
   const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
