@@ -75,6 +75,7 @@ public class SaarthiChatService {
         long approved = scoped.stream().filter(r -> r.getStatus().isSanctioned()).count();
         long conflicts = scoped.stream().filter(r -> blockService.evaluateConflict(r, all).hasConflict()).count();
         BlockRequest highestRisk = scoped.stream()
+                .filter(r -> r.getStatus() != BlockStatus.CLOSED && r.getStatus() != BlockStatus.REJECTED)
                 .max((a, b) -> Double.compare(a.getMlRiskScore(), b.getMlRiskScore()))
                 .orElse(null);
         return String.format("Zone=%s, Total=%d, Pending=%d, Approved=%d, Conflicts=%d, HighestRisk=%s",
@@ -84,9 +85,13 @@ public class SaarthiChatService {
 
     private String localRailwayAssistant(String q, List<BlockRequest> scoped, List<BlockRequest> all) {
         String lower = q.toLowerCase();
+        List<BlockRequest> active = scoped.stream()
+                .filter(r -> r.getStatus() != BlockStatus.CLOSED && r.getStatus() != BlockStatus.REJECTED)
+                .toList();
         List<BlockRequest> pending = scoped.stream().filter(r -> r.getStatus() == BlockStatus.PENDING).toList();
+        List<BlockRequest> sanctioned = scoped.stream().filter(r -> r.getStatus().isSanctioned()).toList();
         List<BlockRequest> conflicts = scoped.stream().filter(r -> blockService.evaluateConflict(r, all).hasConflict()).toList();
-        BlockRequest topRisk = scoped.stream()
+        BlockRequest topRisk = active.stream()
                 .max((a, b) -> Double.compare(a.getMlRiskScore(), b.getMlRiskScore()))
                 .orElse(null);
 
@@ -103,20 +108,28 @@ public class SaarthiChatService {
         }
 
         if (lower.contains("risk") || lower.contains("priority") || lower.contains("critical")) {
-            if (topRisk == null) return "No requests currently queued in this zone.";
-            return String.format("Highest corridor risk right now is %s (%s on %s, ML Risk %.1f, %s). Ensure Form T/409 TSR 30 kmph caution is attached for GSR-PSR-05 compliance before sanctioning.",
+            if (topRisk == null) return "No active requests currently queued in this zone.";
+            return String.format("Highest active corridor risk right now is %s (%s on %s, ML Risk %.1f, %s). Ensure Form T/409 TSR 30 kmph caution is attached for GSR-PSR-05 compliance before sanctioning.",
                     topRisk.getRequestCode(), topRisk.getDepartment().uiCode(), topRisk.getSectionCode(),
                     topRisk.getMlRiskScore(), topRisk.getUrgency().memoLabel());
         }
 
         if (lower.contains("tsr") || lower.contains("caution") || lower.contains("gsr")) {
-            long nonCompliant = scoped.stream().filter(r -> !r.isGsrAuditCompliant()).count();
-            return nonCompliant + " demands still show a GSR-PSR-05 caution warning. Open the Rules Engine on any block and issue Form T/409 (30 KMPH standard or 20 KMPH deep caution) to satisfy adjacent-track safety compliance.";
+            long nonCompliant = active.stream().filter(r -> !r.isGsrAuditCompliant()).count();
+            return nonCompliant + " active demands still show a GSR-PSR-05 caution warning. Open the Rules Engine on any block and issue Form T/409 (30 KMPH standard or 20 KMPH deep caution) to satisfy adjacent-track safety compliance.";
         }
 
         if (lower.contains("bundle") || lower.contains("shift") || lower.contains("night") || lower.contains("train")) {
             return String.format("There are %d pending demands (%d overlapping). Moving daytime blocks like 08:00-09:00 into the 01:00-04:00 night maintenance corridor and bundling ENG/S&T/TRD works cuts passenger delay by ~58%% while preserving freight capacity.",
                     pending.size(), conflicts.size());
+        }
+
+        if (lower.contains("summary") || lower.contains("status") || lower.contains("pending") || lower.contains("approved")) {
+            return String.format("Corridor Snapshot: %d total demands (%d pending review, %d sanctioned, %d active overlap alerts). %s",
+                    scoped.size(), pending.size(), sanctioned.size(), conflicts.size(),
+                    topRisk != null
+                            ? "Highest active risk is " + topRisk.getRequestCode() + " (" + topRisk.getSectionCode() + ", ML Risk " + topRisk.getMlRiskScore() + ")."
+                            : "All queued requests are resolved.");
         }
 
         return String.format("Live Control Briefing: %d total demands (%d pending, %d overlap alerts). %s",

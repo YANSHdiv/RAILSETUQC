@@ -41,6 +41,12 @@ class RailSetuIntegrationTest {
     @Test
     @Order(1)
     void bootstrapAndLedgerChainStartValid() throws Exception {
+        MvcResult health = mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode healthJson = objectMapper.readTree(health.getResponse().getContentAsString());
+        assertThat(healthJson.get("status").asText()).isEqualTo("UP");
+
         String adminToken = login("admin", "admin@1234");
 
         MvcResult boot = mockMvc.perform(get("/api/bootstrap?zone=ALL"))

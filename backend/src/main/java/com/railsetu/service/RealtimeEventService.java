@@ -1,5 +1,6 @@
 package com.railsetu.service;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -11,6 +12,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Service
 public class RealtimeEventService {
     private final CopyOnWriteArrayList<SseEmitter> emitters = new CopyOnWriteArrayList<>();
+
+    public int activeConnectionCount() {
+        return emitters.size();
+    }
 
     public SseEmitter subscribe() {
         SseEmitter emitter = new SseEmitter(0L);
@@ -37,6 +42,24 @@ public class RealtimeEventService {
         for (SseEmitter emitter : emitters) {
             try {
                 emitter.send(SseEmitter.event().name("SYNC").data(payload));
+            } catch (Exception e) {
+                emitters.remove(emitter);
+            }
+        }
+    }
+
+    @Scheduled(fixedRate = 25000)
+    public void sendHeartbeat() {
+        if (emitters.isEmpty()) {
+            return;
+        }
+        Map<String, Object> payload = Map.of(
+                "status", "ALIVE",
+                "timestamp", Instant.now().toString()
+        );
+        for (SseEmitter emitter : emitters) {
+            try {
+                emitter.send(SseEmitter.event().name("HEARTBEAT").data(payload));
             } catch (Exception e) {
                 emitters.remove(emitter);
             }

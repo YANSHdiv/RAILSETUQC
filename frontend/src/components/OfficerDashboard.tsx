@@ -121,9 +121,14 @@ export const OfficerDashboard: React.FC<Props> = ({
   }, [requests, statusFilter, urgencyFilter, search])
 
   const zoneSections = useMemo(() => {
-    if (selectedZone === 'ALL') return []
+    if (selectedZone === 'ALL') return sections
     return sections.filter((s) => s.zoneCode === selectedZone)
   }, [sections, selectedZone])
+
+  const zoneDefects = useMemo(() => {
+    const scoped = selectedZone === 'ALL' ? defects : defects.filter((d) => d.zoneCode === selectedZone)
+    return scoped.slice(0, 185)
+  }, [defects, selectedZone])
 
   const durationText = useMemo(() => {
     const [sh, sm] = startTime.split(':').map(Number)
@@ -194,11 +199,14 @@ export const OfficerDashboard: React.FC<Props> = ({
       setFormError('Select at least one machinery/equipment item.')
       return
     }
+    const selectedSectionObj = zoneSections.find((s) => s.code === resolvedSection)
+    const resolvedZone =
+      selectedZone === 'ALL' ? (selectedSectionObj?.zoneCode ?? 'NR') : selectedZone
     setSubmitting(true)
     try {
       const created = await api.createRequest({
         defectCode: defectCode || undefined,
-        zoneCode: selectedZone === 'ALL' ? 'NR' : selectedZone,
+        zoneCode: resolvedZone,
         sectionCode: resolvedSection,
         customSectionLabel: sectionCode === 'CUSTOM' ? `${resolvedSection} Demonstration Corridor` : undefined,
         stationStretch: stationStretch || undefined,
@@ -522,7 +530,7 @@ export const OfficerDashboard: React.FC<Props> = ({
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white"
               >
                 <option value="">Create from a new maintenance demand</option>
-                {defects.slice(0, 185).map((d) => (
+                {zoneDefects.map((d) => (
                   <option key={d.defectCode} value={d.defectCode}>
                     {d.defectCode} | {d.sectionCode} | Risk {d.riskScore.toFixed(1)} ({d.sourceSystem})
                   </option>
