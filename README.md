@@ -7,8 +7,22 @@ Unified automated maintenance block planning platform for Indian Railways with r
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Leaflet + OpenStreetMap, Lucide Icons, jsPDF.
 
 ## Quick Start (Local Development)
-- **Backend (`:8080`)**: `mvn -f c:\RSF\backend\pom.xml spring-boot:run`
-- **Frontend (`:5173`)**: `cd c:\RSF\frontend; npm install; npm run dev` (Vite proxies `/api` to `http://localhost:8080`)
+- **Backend (`:8080`)**: `mvn -f backend/pom.xml spring-boot:run`
+- **Frontend (`:5173`)**: `cd frontend && npm install && npm run dev` (Vite proxies `/api` to `http://localhost:8080`)
+
+## Project Structure
+- `backend/` — Spring Boot 3.5 REST API, JPA entities, CP-SAT corridor optimization, SSE stream, and SHA-256 integrity ledger
+- `frontend/` — React + TypeScript + Vite UI with departmental dashboards, Leaflet corridor map, Gantt/String charts, and Saarthi assistant
+- `render.yaml` — Render deployment blueprint for the backend Docker service
+
+## Key API Endpoints
+| Group | Endpoints |
+|---|---|
+| **Auth** | `POST /api/auth/login`, `GET /api/auth/me` |
+| **Bootstrap** | `GET /api/bootstrap` |
+| **Block Requests** | `GET/POST /api/requests`, `GET /api/requests/{code}/impact`, `POST /api/requests/{code}/{approve,modify,reject,tsr,close}`, `POST /api/requests/{code}/bundle/{otherCode}` |
+| **Optimization & Analytics** | `POST /api/cp-sat/{solve,publish}`, `GET /api/analytics/impact`, `POST /api/gemini/chat` |
+| **Audit & Live Sync** | `GET /api/ledger`, `GET /api/ledger/verify`, `GET/POST/DELETE /api/notifications`, `GET /api/stream/events` |
 
 ## Cloud Deployment (Vercel Frontend + Render / Railway Backend)
 1. **Backend (`backend/Dockerfile` or `render.yaml`)**:
